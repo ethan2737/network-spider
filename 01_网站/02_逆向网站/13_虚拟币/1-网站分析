@@ -1,0 +1,42 @@
+
+
+1. 网址：https://mytokencap.com/
+2. 目标数据：ChainData --> Market
+3. 接口：https://api.mytoken.info/ticker/currencyranklist?
+3. 抓包情况：
+    1.请求参数code需要计算
+    2.pages/code/timestamp 三个参数值变化
+
+4. 分析过程：
+    4.1 通过搜索接口url关键字定位currency/list
+    4.2 搜索结果有多个，都下断点，重新出发请求
+    4.3 定位代码a = "".concat(null !== (t = "https://api.mytoken.info") ? t : "".concat('"http://localhost:3300"', "/api"), "/currency/list?").concat(e)
+        代码作用：
+            动态构建url，并拼接参数
+            首先将字符串"https://api.mytoken.info" 赋值给变量 t
+            然后判断 t !== null ，成立
+            如果成立，则使用 t 的值，如果不成立，则使用"".concat('"http://localhost:3300"', "/api")拼接后的值
+            而"".concat(null !== (t = "https://api.mytoken.info") ? t : "".concat('"http://localhost:3300"', "/api"), "/currency/list?")执行的结果就是
+            "https://api.mytoken.info" 与 "/currency/list?" 拼接成
+            然后在拼接参数：concat(e)
+
+    4.4 所以，e 是参数，那么需要计算的code，就在e中，此处已经生成了code，需要溯源，看e是哪里生成的
+    4.5 溯源后，e = (0,c.Fk)((0,r.Z)({}, n, (0,c.xZ)()))，这是逗号表达式，可以将0删除，
+        简化后的代码 c.Fk(r.Z({}, n, c.xZ())) 是在对合并之后的对象进行URL encode，通过作用于观察 n 是部分参数，那么 c.xZ() 必然是另一部分参数，进入该方法
+    4.6 进入方法后分析代码：
+        b = function(t) {
+            var e = Date.now().toString();
+            return {
+                code: a()(e + "9527" + e.substr(0, 6)),
+                timestamp: e,
+                platform: "web_pc",
+                v: "0.1.0",
+                mytoken: null !== t && void 0 !== t ? t : c()().get("mytoken_sid")
+            }
+        }
+        经过分析，参数code是通过方法a()计算生成的，通过a()("1")测试，a()是一个标准的md5算法
+        已经知道了a()是一个标准的md5算法，通过node.js的标准库crypto-js实现即可，不用再继续溯源
+        如果在继续深挖，已经到了webpack的层面，会很浪费时间。
+
+
+

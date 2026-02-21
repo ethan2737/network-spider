@@ -1,0 +1,38 @@
+1. 网址：http://iwencai.com/unifiedwap/result?w=2024-12-16%E8%82%A1%E7%A5%A8&querytype=stock&addSign=1750073030612
+
+2. 数据包：http://iwencai.com/customized/chart/get-robot-data
+
+3. 逆向参数：
+    cookie：v=A8dLsuZPYxEbeOeddyLiNBRSVnCUzJ_w9aAfL5m049Z9COluoZwr_gVwr2Oq
+    hexin-v: A8dLsuZPYxEbeOeddyLiNBRSVnCUzJ_w9aAfL5m049Z9COluoZwr_gVwr2Oq
+
+4. 定位的方法：
+    Hook setcookie
+    xhr 定位：
+        h.send(f) h是XMLHttpRequest send 发送请求
+        往回溯源找到  var h = new XMLHttpRequest; 通过h.open 执行发送请求，所以进入open方法
+        定位代码 X(arguments[o[54]]) && !k(arguments[a[0]]) ? arguments[t[0]] = L(arguments[r[0]]) : s = D(),
+        X(arguments[o[54]]) && !k(arguments[a[0]]) 执行结果为 False 逻辑走 s = D(),
+        确定 v 的值 是 s = D(), 生成的 由此确定 cookie中 v的值是函数D()生成的，与Hook的位置一致
+        请求头中的hexin-v 是通过this.setRequestHeader(jn, s)) 赋值的
+
+
+5.
+
+
+
+这个案例中：
+在控制台中输入XMLHttpRequest.prototype.open，显示的内容不是【native code】而是函数信息，就说明open是被修改过的
+XMLHttpRequest.prototype.open 被Hook了，发请求就会执行我们抠出来的代码
+XMLHttpRequest.prototype.open 运行完成之后，cookie中就会产生新的值
+
+当程序自吐环境到不再报错时，并且没有得出最终计算的结果，
+说明应该是没有挂代理的内容出现了错误，window、Navigator、document之外的内容，而经过了try……catch处理，并没有报错，
+这时候应该通过浏览器的断点调试工具，Pause on uncaught exceptions和Pause on caught exceptions
+进一步调试，让经过try……catch的错误也暴露出来
+
+
+补全环境后，运行程序，得出了计算结果，但是程序卡主了，一直在运行中，补充如下内容：
+setTimeout = function(){};
+setInterval = function(){};
+

@@ -1,0 +1,47 @@
+
+网站分析
+1. 网址：https://user.wangxiao.cn/login
+2. 接口：
+    获取验证码：https://user.wangxiao.cn/apis//common/getImageCaptcha
+    获取服务器时间：https://user.wangxiao.cn/apis//common/getTime
+    登录验证：https://user.wangxiao.cn/apis//login/passwordLogin
+3. 逆向参数：
+    密码加密逻辑：通过搜索 login/passwordLogin 定位
+    定位加密代码：
+         window.encryptFn = function(e) {
+            var o = new JSEncrypt;
+            return o.setPublicKey("MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDA5Zq6ZdH/RMSvC8WKhp5gj6Ue4Lqjo0Q2PnyGbSkTlYku0HtVzbh3S9F9oHbxeO55E8tEEQ5wj/+52VMLavcuwkDypG66N6c1z0Fo2HgxV3e0tqt1wyNtmbwg7ruIYmFM+dErIpTiLRDvOy+0vgPcBVDfSUHwUSgUtIkyC47UNQIDAQAB"),
+            o.encrypt(e)
+        }
+
+
+4. 请求逻辑：
+    1、加载页面，获取cookie信息中的sessionid
+    2、向getImageCaptcha发送请求，获取验证码
+    3、识别并显示验证码；
+    4、用户填写用户名、验证码、密码，点击登录；
+    5、向getTime发请求，获取服务器时间
+    6、服务器返回时间
+    7、密码和服务器时间拼接并加密后，向passwordLogin发送请求
+    8、服务器返回登录状态是成功还是失败
+
+5. 登录成功后JS会重新计算Cookie的信息
+    1. 登录成功后请求数据，无法返回正确的数据信息
+    2. 复制登录成功后的请求头信息，可以正常返回数据内容
+    3. 对比两次发送请求的Cookie值返现不一样，所以网站在登录成功后，重新计算了Cookie值
+    4. 定位方式：
+        网站使用jQuery发送请求
+        方法 zdajax(params, 箭头函数)
+            第一次：组织参数，执行参数加密；
+            第二次：携带加密后的参数params，发送请求，成功后执行箭头函数，箭头函数内执行的内容就是处理Cookie
+              (res) => {
+                if (res.code == 0) {
+                  if ($('#auto-login').is(':checked')) {
+                    //自动登录
+                    keepOurCookie12('autoLogin', true, 30)
+                    keepOurCookie12('userInfo', JSON.stringify(res.data), expiresDay)
+                    keepOurCookie12('token', res.data.token, expiresDay)
+                    syncLogin(res.data, expiresDay)
+
+
+

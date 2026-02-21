@@ -1,0 +1,27 @@
+补环境步骤：
+    1. 定位参数加密位置；
+    2. 将参数加密位置的代码全部复制到本地（付之前切接不要格式化，避免存在格式化检测）
+    3. 将proxy代理模板放在加密代码上方
+    4. 挂载代理
+        var window = my_proxy(globalThis, "window") (第一个参数是要代理的对象，第二个参数是给对象起的名字）
+        var document = my_proxy({}, "document") 不确定的内容放空对象，根据程序的反馈，补充
+        var navigator = my_proxy({}, "navigator")
+        var location = my_proxy({}, "location")
+        window.document = document
+        window.navigator = navigator
+        window.location = location
+
+    5. console.log() 输出目标参数值，运行代码
+    6. 根据运行结果提示，将值为 undefined 的属性，补充到挂载代理的空对象中去，如果是对象，则补充空对象，如果是函数，则补函数，记得给出返回值
+    7. 直到出结果为止
+    8. 如果需要补的内容都补充了，但是也没出结果，则可能出现错误被try……catch捕获了
+    9. 这种情况使用浏览器的异常断点捕获调试进行联调，在代码所在文件夹 open in terminal 输入命令 nodemon --inspect-brk 文件名
+    10.当程序执行后如果出现报错会被断住，释放断点，即可知道未被代理的内容报错了，知道报错了 ctrl+c 关闭联调即可
+    11.当程序运行出结果后，并不会自动终止，是因为有定时器的原因，所以要清除掉定时器
+        setInterval = function(){};
+        setTimeout = function(){};
+    12.最后把目标值封装函数返回，在Python中调用即可。
+
+
+通过原型链补对象的属性和方法：
+    1.

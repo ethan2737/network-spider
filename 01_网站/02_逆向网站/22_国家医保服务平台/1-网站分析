@@ -1,0 +1,98 @@
+webpack！！！！
+
+1. 网址：https://fuwu.nhsa.gov.cn/nationalHallSt/#/search/medical?code=90000&flag=false&gbFlag=true
+2. SM国密系列
+3. 数据：天津市定点零售药店
+4. 数据接口：https://fuwu.nhsa.gov.cn/ebus/fuwu/api/nthl/api/CommQuery/queryRtalPhacBInfo
+5. 请求头校验内容：
+    "Content-Type": "application/json",
+
+6. 请求载荷
+    appCode 固定值 'T98HPCGN5ZVVQBS8LZQNOAEXVI9GYHKQ'
+    encData
+    signData
+    timestamp = s    s = Math.ceil((new Date).getTime() / 1e3)
+
+
+7. 定位方法：
+    通过拦截器定位 或者 xhr定位 再或者 Hook stringify
+
+    return e.url.indexOf("empUser/logout") > -1 && n && (e.headers.refreshToken = n),
+            c.includes(e.url) ? e.data = {
+                data: e.data || {}
+            } : e = Object(u.a)(e),
+            e
+
+    定位到这段代码，经过e = Object(u.a)(e)执行后data被加密了
+
+
+8. 核心加密逻辑
+    8.1 appCode 固定值 'T98HPCGN5ZVVQBS8LZQNOAEXVI9GYHKQ'
+    8.2 timestamp = s    s = Math.ceil((new Date).getTime() / 1e3)
+    8.3 encData：
+        encData: function(e, t) {
+            switch (e.toUpperCase()) {
+            case "SM2":
+                return function(e) {
+                    try {
+                        var t = o.generateKeyPairHex()
+                          , n = t.publicKey
+                          , i = e;
+                        o.doEncrypt(i, n, 1)
+                    } catch (e) {}
+                }(t);
+            case "SM3":
+                return function(e) {
+                    try {
+                        var t = a(e);
+                        return t
+                    } catch (e) {}
+                }(t);
+            case "SM4":
+                return function(e) {
+                    try {
+                        for (var t = e.data.data && JSON.stringify(e.data.data), n = "", i = 0; i < t.length; i++) {
+                            var r = t.charAt(i)
+                              , o = t.charCodeAt(i);
+                            n += o > 127 ? "\\u" + o.toString(16).padStart(4, "0") : r
+                        }
+                        var a = A(n);
+                        e.data.appCode && e.data.appCode !== u && (u = e.data.appCode);
+                        var s = y(u, c)
+                          , l = b(s, a);
+                        return l.toUpperCase()
+                    } catch (e) {}
+                }(t)
+            }
+        }("SM4", t)
+
+
+    8.4 signData：
+        t.data.signData = function(t) {
+            try {
+                var n = m(t.data)
+                  , i = p(n);
+                i.data = p(i.data);
+                var r = v(i)
+                  , a = o.doSignature(r, d, {
+                    hash: !0
+                });
+                return e.from(a, "hex").toString("base64")
+            } catch (e) {}
+        }(t)
+
+
+9. 如果补充的模块特别多，可以使用导出的办法，把所需要的模块全部导出
+    9.1 进入模块，这里就是进入 n 模块
+    9.2 在模块函数内的第一行下断点，将缓存清除，在控制台输入 n = {}
+    9.3 自己定义一个变量接收模块数据，例如：need_modules = {}，在控制台运行这个代码
+    9.4 再将断点修改成条件断点，need_modules[t] = e[t], 0  条件为0,不会成立
+    9.5 然后在进入该模块之前的位置下方打上断点，就是o = r.sm2的位置，释放断点后，need_modules存的就是所有需要的模块
+    9.6 然后通过变量导出所有需要的模块，在控制台输入如下代码：
+        result = "{"; for (let x of Object.keys(need_modules)){result = result + '"' + x + '"' + ":" + need_modules[x] + ','}; result = result + '}'
+    9.7 然后通过 copy(result)将结果复制出来
+
+
+10. 网站总结
+    该网站使用webpack打包，所以你想也从这方面入手，找到加载器
+    其他地方没有什么变化，重点在于这个网站在后面的函数与变量的命名冲突需要注意

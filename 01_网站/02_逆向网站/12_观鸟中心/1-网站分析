@@ -1,0 +1,51 @@
+
+
+
+
+1.  网址：https://www.birdreport.cn/
+2.  观测报告数据接口：https://api.birdreport.cn/front/activity/search
+3.  逆向内容：
+    请求参数加密
+    响应数据加密
+    请求头sign值计算
+4.  加密入口定位：
+    4.1 通过启动器，在发送ajax之前进入，观察data:d数据是明文，所以加密的位置是在jquery里面处理的；
+    4.2 进入jQuery后，在send处下断点，观察到r参数内容包含了sign和时间戳，往回溯源找到r生成的位置
+    4.3 在找到r生成的位置后，到send发送请求，sign有了值，所以就在这中间执行了算法，所以下断点，单步执行
+    4.4 当单步调试到(k.beforeSend && (k.beforeSend.call(l, v, k) === !1 || 2 === t))时，sign有值了
+    4.5 进入beforeSend方法，找到了sign和timestamp的计算方法
+        beforeSend: function(xhr, options) {
+            var timestamp = Date.parse(new Date);
+            var requestId = getUuid();
+            var data = JSON.stringify(sort_ASCII(dataTojson(options.data || "{}")));
+            options.data = encrypt.encryptLong(data);
+            var sign = MD5(data + requestId + timestamp);
+            xhr.setRequestHeader("timestamp", timestamp);
+            xhr.setRequestHeader("requestId", requestId);
+            xhr.setRequestHeader("sign", sign)
+        }
+
+5.  定位解密入口：
+    5.1 通过启动器，找到发送Ajax请求之前的位置
+    5.2 定位到代码如下：请求成功后，回来要执行的内容
+        success: function(t) {
+            "function" == typeof a.parseData && (t = a.parseData(t) || t),
+            t[n.statusName] != n.statusCode ? (i.renderForm(),
+            i.errorView(t[n.msgName] || '返回的数据不符合规范，正确的成功状态码应为："' + n.statusName + '": ' + n.statusCode)) : (i.renderData(t, e, t[n.countName]),
+            o(),
+            a.time = (new Date).getTime() - i.startTime + " ms"),
+            i.setColsWidth(),
+            "function" == typeof a.done && a.done(t, e, t[n.countName])
+        }
+    5.3 t是加密的相应数据，经过a.parseData(t)执行后，t变成了明文，所以a.parseData()是解密函数，进入函数
+    5.4 进去后定位代码 var decryptData = BIRDREPORT_APIJS.decode(resp.data); 经过BIRDREPORT_APIJS.decode()变成了明文，所以进入方法
+    5.5 进入方法后定位到被混淆的代码：
+         _0x48989b[_0x1b50('0x20')]['decode'] = function(_0x291626) {
+        var _0x3c6fa1 = CryptoJS['enc'][_0x1b50('0xc')][_0x1b50('0x5')](this[_0x1b50('0x27')](this[_0x1b50('0x28')]))
+          , _0x3ec027 = CryptoJS[_0x1b50('0xe')][_0x1b50('0xc')][_0x1b50('0x5')](this[_0x1b50('0x27')](this['iv']));
+        return CryptoJS[_0x1b50('0x13')][_0x1b50('0x1b')](_0x291626, _0x3c6fa1, {
+            'iv': _0x3ec027,
+            'mode': CryptoJS[_0x1b50('0x3d')]['CBC'],
+            'padding': CryptoJS['pad'][_0x1b50('0x24')]
+        })['toString'](CryptoJS['enc']['Utf8']);
+    }

@@ -1,0 +1,32 @@
+
+
+
+1. 网址：https://www.swguancha.com/home/query-city-page
+   数据接口：https://app.swguancha.com/client/v1/article/client/page
+2. 响应数据加密
+3. 逆向逻辑：
+    3.1 通过观察每一个接口返回的数据加密逻辑都很相似
+    3.2 观察启动器，使用Promise.then
+    3.3 搜索interceptors拦截器定位
+    3.4 定位的核心加密代码如下：
+        d.interceptors.response.use((function(t) {
+            if ("string" === typeof t.data && t.data.length > 0)
+                if ("{" === t.data[0]) {
+                    var e = JSON.parse(t.data);
+                    t.data = e
+                } else {
+                    var n = u.enc.Utf8.parse(l)
+                      , r = u.AES.decrypt(t.data, n, {
+                        mode: u.mode.ECB,
+                        padding: u.pad.Pkcs7
+                    })
+                      , i = r.toString(u.enc.Utf8)
+                      , s = JSON.parse(i);
+                    t.data = s
+                }
+        参数 t 是加密的响应数据
+        首先判断string 是否 等于 typeof false，结果是False，走 else
+        经过 else{} 代码块的执行 s 变成了明文
+
+        所以，将else{}代码块中的内容抠出来即可
+

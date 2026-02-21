@@ -1,0 +1,7 @@
+
+
+1. 网址：https://www.jianyu360.cn/jylab/supsearch/index.html?keywords=&selectType=title&searchGroup=1
+2. 数据：招标采购公告
+3. 数据接口：https://www.jianyu360.cn/jyapi/jybx/core/fType/searchList
+4. 逆向值：相应内容解密
+5. 定位方式：Hook JSON.parse

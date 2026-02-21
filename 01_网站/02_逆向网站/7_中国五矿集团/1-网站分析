@@ -1,0 +1,62 @@
+
+网站分析：
+1. 网址：https://ec.minmetals.com.cn/open/home/purchase-info
+2. 接口：
+    2.1 公钥接口：https://ec.minmetals.com.cn/open/homepage/public
+    2.2 数据接口：https://ec.minmetals.com.cn/open/homepage/zbs/by-lx-page
+3. 逆向内容：
+    请求参数 param 加密
+
+4. 分析过程
+    1. 抓包时有很多public请求，返回一串加密的内容，大概率是RSA加密的公钥
+    2. 按着发送情的顺序，看到by-xxx开头的时候，发现payload和response有数据出现，并且请求参数是加密的
+    3. by-xxx开头的请求是首页的标签页的内容，很多、很乱，不用理会，可以直接进入详情页中，看更多的数据
+    4. 进入详情页后，刷新页面发现只有两个请求，一个public公钥，一个by-lx-page数据列表
+
+5. 逆向逻辑
+    1. 已经定位了请求接口，开始找加密位置
+    2. 通过initiator观察发现使用了Promise.then, 搜索interceptors.request.use请求拦截器，
+    搜索之后并没有看到结果，一定用了axios，但有可能是被混淆了
+    3. 搜索参数param，内容太多无法定位
+    4. 搜索zbs/by-lx-page 找到了发送请求的位置
+
+6. 加密代码逻辑：
+    1. 定位到代码后，出现关键词mark、wrap、A.prev = A.next异步框架，每个case断点
+    2. 异步执行结果，通过 A.sent 接收，下断点重新触发请求，观察数据
+    3. 参数param:t, 是通过A.sent接收的，此时数据已经加密，所以找上一步
+    4. case2的上一步是case0，case0里面执行了 y(e)
+    5. 所以，确定y()是执行加密的函数，在异步框架内，取消之前下的所有断点，在y(e)这一行下断点，分页重新请求
+    6. 断在y(e)处发现，e是明文，进入y()函数，看具体的执行逻辑
+    7. y函数的结果是调用p函数执行后返回的
+    8. 观察p函数发现，又是mark、wrap、A.prev = A.next异步框架
+    9. 发现t = new d["a"]，等执行下一步的时候t.setPublicKey(r)，所以t就是在创建加密器，而d就是JSEncrypt
+
+7. 梳理一下代码逻辑：
+    1. f.a.post("/open/homepage/public"); 发送了post请求，响应结果会在下一步接收；
+    2. n = A.sent, 接收上一步post请求的结果
+    3. r = n.data 在响应里面取data 赋值给了r
+    4. t.setPublicKey(r)，用r去setPublicKey，所以 r 是公钥
+    5. 通过在case里面单步调试发现，
+        a = m(m({}, e), {}, {sign: B()(JSON.stringify(e)),timeStamp: +new Date}) 是明文参数，
+        并且作用是合并对象，以后见到这类的逻辑，大概率都是在合并对象
+        sign: B()(JSON.stringify(e)) 是在做md5计算，B()是一个函数的整体
+        通过测试B()("1") 返回的结果是 "c4c......"是一个标准的md5加密算法
+        timeStamp: +new Date 是获取时间戳
+        m() 的作用就是把生成的sign和时间戳，合并到参数e中，进行后续的加密
+    6. s = t.encryptLong(JSON.stringify(a))，a经过json处理成字节，然后使用encryptLong加密，s是返回的密文
+
+8. encryptLong加密算法
+    1. 需要使用一个三方库，叫做node-encrypt-js库
+    2. 它是从 node-jsencrypt 这个库衍生出来的，即支持原来的encrypt逻辑，也支持encryptLong逻辑
+    3. 所以完全可以都使用这个库进行加密、解密
+    4. 安装 npm install node-encrypt-js
+
+9. 如果提取招标公告的详情，就拼接url
+    公告列表的url = https://ec.minmetals.com.cn/open/home/purchase-info?tabIndex=0
+    公告详情的url = https://ec.minmetals.com.cn/open/home/purchase-info?id=1660755780960544&lx=zbgg
+    数据的Id   id=1660755780960544&
+    数据类型    lx=zbgg
+    都在请求公告列表中返回了
+
+有时候引用crypto会报错："Error: Cannot find module 'get-random-values'"
+npm install get-random-values --save 解决引用报错问题

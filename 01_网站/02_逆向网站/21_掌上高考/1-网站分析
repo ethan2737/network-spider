@@ -1,0 +1,25 @@
+
+
+1. 网址：https://www.gaokao.cn/special?subjectCategory=%E5%B7%A5%E5%AD%A6
+2. 目标数据：查专业
+3. 数据接口：https://api.zjzw.cn/web/api/
+
+4. 逆向参数：载荷中的 signsafe
+
+5. 定位方法：搜索参数 signsafe
+   定位代码：e.signsafe = O, 变量 O 是通过如下代码计算得出：
+        O = w({
+                    SIGN: v,
+                    str: l.replace(/^\/|https?:\/\/\/?/, "")
+                }),
+
+   方法 w()是singsafe 的算法，进入该方法，具体计算逻辑如下：
+   function w(t) {
+        var {SIGN: t, str: n} = t
+          , n = (n = decodeURI(n),
+        u.a.HmacSHA1(u.a.enc.Utf8.parse(n), t));
+        t = u.a.enc.Base64.stringify(n).toString();
+        return s()(t)
+    }
+
+    加密方法 HmacSHA1 和 方法 s() 是md5算法，而经过测试 s()是标准算法

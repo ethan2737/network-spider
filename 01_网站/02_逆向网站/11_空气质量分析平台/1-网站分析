@@ -1,0 +1,50 @@
+
+
+
+1. 网址：https://www.aqistudy.cn/
+   数据接口：https://www.aqistudy.cn/apinew/aqistudyapi.php
+
+2. 网站特点，由两个大的iframe组成
+    2.1 整个网站是一个iframe
+    2.2 除去顶部和左侧的菜单栏，显示区域也是一个iframe
+    2.3 通过左侧的菜单切换，在iframe中显示不同的内容
+
+3. 网站禁用F12功能，点击F12，网站会弹窗提示“检测到非法调试，F12被管理员禁用”
+
+4. 通过浏览器设置-->打开开发者工具进入调试页面，网站则直接显示 无限debugger
+    4.1 设置 never pause here 后释放断点，页面疯狂显示“检测到非法调试, 请关闭调试终端后刷新本页面重试!Welcome for People, Not Welcome for Machine!”
+
+5. 调试步骤：
+    5.1 进入网站，通过鼠标开大开发者工具，找到element，找出目标数据的iframe地址，与域名拼接后直接在浏览器地址栏访问
+        当前案例的目标数据是实时监控数据，对应的地址是：html/city_realtime.php?v=2.3
+    5.2 处理无限debugger：
+        1.  通过观察发现，这个无线debugger不是写在JavaScript文件中的，因为每次执行都会出现vm虚拟文件，应该是通过eval或者setInterval实现的；
+        2.  所以可以选择Hook这个eval, 植入我们自己的代码，过掉这个无线debugger
+        3.  一共有两次eval的无线debugger代码，一个是在HTML代码中，一个是在JavaScript文件中
+        4.  选可以选择使用Charles，也可以使用浏览器的Override
+        5.  选择在加载HTML页面时，第一个被引入的JavaScript文件中写Hook代码：jquery.min.js?v=1.3
+        6.  在Charles中找到js文件夹，找到对应的jquery.min.js?v=1.3文件，全选文件内容
+        7.  在本地新建文件，粘贴内容，在文件最顶部植入Hook代码：
+                    var eval_ = eval;
+                    eval = function(){
+                        debugger;
+                        return eval_.apply(this, arguments);
+                    };
+        8.  完成后回到Charles，对jquery.min.js?v=1.3文件进行替换，鼠标右键选择 map-local，在map-to中选择我们写好的Hook文件
+            或者使用浏览器的本地替换也是一样的，在网站找到jquery.min.js?v=1.3文件，在顶部植入Hook代码，保存后刷新网站
+        9.  替换完成后，刷新网站，调用栈断在了我们写的Hook位置，上一次调用的位置，就是eval所在
+        10. 查看eval中执行的代码，在控制台输入 arguments[0] 通过观察代码，确定是否为debugger的内容，如果不是，则释放断点通过反复观察
+            arguments[0]中的内容，找到要处理的无限debugger代码
+        11. 定位到代码后，注释掉或者删除掉无限debugger的代码，然后注释掉Hook代码，刷新页面，这种方式可以过掉一部分debugger
+        12. 另外一部分在HTML页面源代码中，植入了一段eval，使用setInterval循环执行debugger
+            这个网站的HTML页面每次刷新都会植入大量的空行，影响调试，所以也可以使用本地替换，将定位的eval删除掉
+            到此为止，这个网站的放调试内容，就已经处理完了
+
+    5.3 加密和解密逻辑
+        所有的加密、解密逻辑都是在eval里面实现的，所以通过启动器找到发送请求的位置即可
+        抠代码的时候，整个eval都抠出来即可。
+
+
+
+
+

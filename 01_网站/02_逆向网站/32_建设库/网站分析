@@ -1,0 +1,6 @@
+1. 网址：https://www.jiansheku.com/search/business/
+
+2. 逆向参数：请求头中计算sign签名
+
+3. 入口定位：搜索 sign=
+

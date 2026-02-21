@@ -1,0 +1,112 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info/
+*.egg
+MANIFEST
+
+# Virtual environments
+.venv
+env/
+venv/
+ENV/
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Python-specific
+*.so
+.Python
+*.manifest
+*.spec
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Pytest and coverage
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# Django/Flask
+*.log
+local_settings.py
+instance/
+.webassets-cache
+
+# Scrapy
+.scrapy
+
+# Downloaded data and outputs
+downloads/
+data/
+output/
+results/
+*.csv
+*.json
+*.txt
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.mp4
+*.mp3
+*.pdf
+*.zip
+*.rar
+*.7z
+
+# Node.js (for reverse engineering JS)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment variables and secrets
+.env
+.env.*
+.env.local
+.env.development
+.env.test
+.env.production
+*.key
+*.pem
+*.cert
+secrets.py
+config.py
+settings_local.py
+
+# Redis dump
+*.rdb
+
+# MyPy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# uv
+uv.lock
+
+# Logs
+logs/
+*.log
+
+# OS files
+Thumbs.db

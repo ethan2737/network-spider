@@ -1,0 +1,40 @@
+
+
+1. 网址：https://jzsc.mohurd.gov.cn/data/company
+2. 数据：数据服务--企业数据
+3. 数据接口：https://jzsc.mohurd.gov.cn/APi/webApi/dataservice/query/comp/list?pg=1&pgsz=15&total=450
+4. params参数：
+    pg：1 分页（控制页数要 -1）
+    pgsz：15 每页数据数据
+    total：450 数据总数
+
+5. 请求头无加密参数
+6. 响应数据加密
+
+7. 逆向内容：
+    7.1 解密响应数据
+    7.2 定位方式：观察启动器使用Promise.then，搜索interceptors，直接可定位响应拦截器
+    7.3 定位代码：var e = JSON.parse(b(t.data)); 传递参数t是响应的密文数据
+                 经过t.data获取数据值，经过b()方法处理变成明文数据，在经过JSON.parse()处理成字符串
+                 所以b()方法是解密位置，进入b()方法
+    7.4 b()方法：function b(t) {
+            var e = d.a.enc.Hex.parse(t)
+              , n = d.a.enc.Base64.stringify(e)
+              , a = d.a.AES.decrypt(n, f, {
+                iv: m,
+                mode: d.a.mode.CBC,
+                padding: d.a.pad.Pkcs7
+            })
+              , r = a.toString(d.a.enc.Utf8);
+            return r.toString()
+        }
+        是对称加密中的AES加密，接下来抠代码即可。
+
+8. 在抠出来的代码中补充 key 和 iv, 对应的是 f 和 m 的值
+   运行程序后报错：Error: Malformed UTF-8 data
+   这种错误一般是三种原因引起：
+        8.1 密钥错误
+        8.2 iv错误
+        8.3 被解密的数据错误
+   经过对比，自己抠出来的f值，与算法实际使用的f值是不一样的
+   经过搜索，找到f的值是：f = d.a.enc.Utf8.parse("Dt8j9wGw%6HbxfFn");

@@ -1,0 +1,57 @@
+
+1. 网址：https://www.hfhuizhan.com/tenderNotice/tenderNotice
+2. 招标公告数据接口：https://www.hfhuizhan.com/prod-api/hfhz-pavilion/back/pto/pavilion/listPagePavilionNews
+3. 逆向思路：
+    3.1 参数加密
+    3.2 响应数据加密
+    3.3 加密入口定位
+        通过观察：参数、响应数据均为加密内容，且加密格式很相似
+        通过启动器看到Promise.then
+        猜测使用了拦截器，所以搜索interceptors
+    3.4 加密入口代码
+        var ht = ze.requestInterceptors || []
+              , yt = ze.responseInterceptors || [];
+            return ht.map(function(At) {
+                Ke.interceptors.request.use(At) 这里是使用了请求拦截器，At就是拦截的内容
+            }),
+            yt.map(function(At) {
+                Ke.interceptors.response.use(At) 这里是使用了响应拦截器，At就是拦截的内容
+            }),
+    3.5 请求加密很简单，进入At即可
+    3.6 响应拦截器是异步框架，进入At后，可以定位到如下代码：
+        return function(Xe, ot) {
+                 return cr.apply(this, arguments)
+        如果直接跟cr这个函数，一定会跟丢，因为是异步框架
+        而这行代码作为return出现，一定是在函数体内部存在的
+        所以网上找到cr定义的位置，即可发现异步框架：
+         responseInterceptors: [function() {
+                var cr = Object(Qa.a)(Object(yn.a)().mark(function Xe(ot, Kt) {
+                    var kt;
+                    return Object(yn.a)().wrap(function(Jt) {
+                        for (; ; )
+                            switch (Jt.prev = Jt.next) {
+                            case 0:
+                                return Jt.prev = 0,
+                                Jt.next = 3,
+                                ot.clone().text();
+                            case 3:
+                                return kt = Jt.sent,
+                                kt = JSON.parse(mr(kt)),
+                                console.log(kt, Kt == null ? void 0 : Kt.url, "responseInterceptors"),
+                                kt.code === 10501 && (Lr.a.remove("access_token"),
+                                Lr.a.remove("pro__Access-Token")),
+                                Jt.abrupt("return", kt);
+                            case 10:
+                                return Jt.prev = 10,
+                                Jt.t0 = Jt.catch(0),
+                                Jt.abrupt("return", ot);
+                            case 13:
+                            case "end":
+                                return Jt.stop()
+                            }
+                    }, Xe, null, [[0, 10]])
+                }));
+                return function(Xe, ot) {
+                    return cr.apply(this, arguments)
+                }
+            }()],

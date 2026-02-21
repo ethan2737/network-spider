@@ -1,0 +1,39 @@
+这个案例没弄明白
+
+该案例主要针对OB混淆
+
+1. 网址：https://hangzhou.qccqcc.com/
+2. 数据信息：潮流男装 -> T桖
+3. 数据接口：https://newopenapiweb.17qcc.com/api/services/app/SearchFactory/GetPageList
+4. 逆向参数：请求载荷 与 响应数据
+    4.1 Content
+    4.2 IV
+    4.3 RsaPubAes
+    4.4 Sign
+    4.5 TimesTamp
+    4.6 Result 响应数据解密
+
+5. 定位方式：关键字搜索：RsaPubAes
+6. 定位代码：
+    if (_0x55c569[_0x5489a3(413, "65S[")](_0x1a18db, 0)) {
+        _0x963e97 = _0x55c569[_0x5489a3(512, "%cUf")](_0x595165, JSON.stringify(_0x5182a9));
+        var _0x1c8141 = _0x55c569[_0x5489a3(450, "%Ry%")](_0xad2e02, _0x963e97);
+        _0x35c44f = {
+            Content: _0x963e97,
+            Sign: _0x1c8141,
+            RsaPubAes: _0x30ed66,
+            IV: _0x4bb657,
+            TimesTamp: _0x211530
+        };
+    }
+
+7. 加密方式：
+    Content 参数通过标准AES算法加密，如果判断是否为准标算法还是魔改算法，看引用的加密库是否包含其他标准算法，如果仅有当前加密算法，一般是魔改的。
+
+8. 遇到报错信息TypeError: Cannot read properties of undefined (reading 'Utf8') 是因为本地程序解密后的内容和网页上解密的内容不符
+    是因为缺少大数组函数的自执行方法，补上之后就可以解决这个问题，数组函数是_0x4921，自身作为参数，传递一个自执行方法中
+
+9. _0x307ab8 参数是 加密函数的key 这个参数是HTML页面中 var qccppm 的值，而且每次刷新页面值是变化的
+    通过session保持会话，所以一直可用，所以要通过Python程序请求传递这个值 定义为key
+
+

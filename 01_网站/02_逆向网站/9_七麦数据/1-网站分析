@@ -1,0 +1,13 @@
+网址：https://www.qimai.cn/
+
+1. payload参数analysis加密
+2. 寻找加密入口方法：
+    2.1 观察启动器，使用异步Promise.then
+    2.2 源代码中搜索 interceptors，并没有找到axios.interceptors.request.ues请求拦截器
+    2.3 但是在搜索中看到了this.interceptors.request.forEach，应该是请求拦截器做了混淆
+    2.4 点击搜索结果，观察到拦截器执行链 n = n.then(t.shift(), t.shift());
+    2.5 控制输入t，打印结结果[ƒ, ƒ, ƒ, undefined, ƒ, ƒ]
+    2.6 通过学习axios底层逻辑已知，第一个f，是请求拦截器拦截成功执行函数；第二个f是请求拦截失败执行的函数
+        第三个f是发送请求的函数，undefined是凑对的，第四个f是影响拦截成功执行的函数，第五个f是响应拦截失败的执行的函数
+    2.7 所以进入第一个f，即是加密位置
+3. 剩下的抠代码即可。

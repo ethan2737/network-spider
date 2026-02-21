@@ -1,0 +1,36 @@
+
+1. 网址：https://www.baosteel.com/media/news
+2. 数据：公司新闻
+3. 加密位置：请求头参数加密
+    content-md5
+    x-signature
+    x-date
+    x-nonce
+    需要注意的内容：在浏览器中看到的参数开头都是都写的，但是在搜索的时候，搜索大写内容是搜不到的；
+    这是因为在源代码中都是小写的，而在浏览器渲染显示的时候，自动变成了大写。
+
+4. 加密逻辑定位：搜索s-signature 可直接定位到参数生成位置
+5. 也可以使用Hook的方式定位：在控制台运行Hook代码
+    var code = function(){
+    var org = window.XMLHttpRequest.prototype.setRequestHeader;
+    window.XMLHttpRequest.prototype.setRequestHeader = function(key,value){
+        if(key=='Content-Md5'){
+            debugger;
+        }
+        return org.apply(this,arguments);
+    }
+    }
+    var script = document.createElement('script');
+    script.textContent = '(' + code + ')()';
+    (document.head||document.documentElement).appendChild(script);
+    script.parentNode.removeChild(script);
+
+    断住代码后：通过调用栈溯源加密位置，查看promise.then前后的参数变化，该网站使用了拦截器，所在参数计算位置在请求拦截器中
+
+5. 该网站加密方式：HmacSHA1
+
+6.  这个网站会出现 ssl.SSLError: [SSL: DH_KEY_TOO_SMALL] dh key too small 报错
+    是因为 SSL/TLS 握手过程中，服务器使用的 Diffie-Hellman (DH) 密钥长度过小，导致客户端（你的 Python 程序）拒绝建立安全连接。
+
+    网上搜索的方案暂时没有解决这个问题！！！！
+

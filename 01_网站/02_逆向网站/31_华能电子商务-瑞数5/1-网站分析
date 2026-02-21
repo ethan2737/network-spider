@@ -1,0 +1,118 @@
+
+1.该网站采用瑞数5代安全产品
+    瑞数产品的特征，在cookie名称前面都是一样的，后面最后一个字符是不同的
+    并且通过cookie值的第一个数字确定是哪个版本的产品，一般是瑞数5代、瑞数6代
+
+2.需要逆向的参数是cookie
+    1. S6J51OuUjLieO    由服务器返回，接口是https://ec.chng.com.cn/channel/home/?SlJfApAfmEBp=1755737648751
+    2. S6J51OuUjLieP    通过JS计算生成
+
+
+3.处理思路：
+    3.1 针对cookie加密，首先需要确定是服务器返回的还是JS计算生成的，通过全局查找cookie的值，看是否存在set-cookie接口，如果有是服务器返回的
+        否则是JS计算生成的
+
+    3.2 瑞数产品的加载方式是请求两次：
+        3.2.1 第一次请求 返回状态码412 获取服务器返回的cookie，并且会进行请求地址重定向，进行第二次访问
+        3.2.2 第一次请求返回的数据，在响应中是观察不到的，但是可以通过下脚本断点查看，总共分三次响应内容
+                第一次 返回脚本代码，例如：
+                    $_ts = window['$_ts'];
+                    if (!$_ts)
+                        $_ts = {};
+                    $_ts.nsd = 40530;
+                    $_ts.cd = "qtgdrpAlWq7qtrGExGEmcq7qxGqbqAgKxGA4EGVhqc3cxGWimP3rrAVbWAgPrA7qxGELDrVdEaGlosgqxGlbrGgKxGViEGEhqc3CxGqimP3okPElxGAOcAAOlaqiEGVbrGgPqn3lrAGhqrWcxGWimP3DkPEkxGViEGESr1WtrrVhqc3oxGAimG7qopGhxGQiEGAbr1WhrrGhqrWqxGlimG7qxGQbrqgKxGW4EGAbqcW2vGlCWqVlWOK8E5oPcG1SIwxZucYMxIzOUfLO1FgEfl7wd7eb.oZWhOT1qqAmrGAq7AHzU6g9AD6zAVNV3ueLM5f.iKylMYJK02a6R1QZUCd.MCaLF6JLMMxzwKfNtbN0ZbZ7FvrjFc6awbSLKcLbsj9CVUpARC3CN6rs10LaHD6NslzWwcA5KBrCMDGNFomzZPeXQK2jtDd.MCaLF6JLMMxzwKfNKnGOu0wNYVfuwVOjY0N0IVq0Kd9_QbJDpn34SKTTFD9jFvsnMnSjQDNLhIrCMDGNFomzZPeXQK2jK1CZ3DJX1TRVWFfERDwnplzL5TryR1zcp1i9KDySFKLLM5zBMcf.QCfz7bTTFD9jFvsnMnSjQDNLUiWBMvmNF29hvz291OpnWDMxMszBRCriRIGnRsexYvETyo3CVkg6R0BtRoJmVOTSKwzDMoYpYke1jl9TJVNuVKB1FbVdssexMFeMWVrJRCy.NVNrFmwZUbF7sm2KWuTDMWN7F2QnW0mySbVXWOESJKcNJnyXwOTZVHYLQVrDMbwqC9EXWOESJKcNJnyXwOTh1wet8oyNsvxHN0g4WbmBU2Oe3U9T3kpni7TB1bxlw9YvZ0Rcwkg0YUseYDLaAvJEVQZzJOWnJCVCjPTjwuyZY6h.KVNhHVzvVi3zJOWnJCVCjPTjwaVDrqcXqal6rpx7w8NuQugCWOVC.sQTWOq5HOKjWqqcWuluWHZ0qqQuWsqr2kEaHk3SJkt7iO3lqsE0itGkllupTzj8qjnhkXyBw1Jy16llmK6s3V2wmagAryLcvGQmqGlDxkJ5yvDhivybFYGSgLYUFqPXnl_ldWLIBzb7up2c0URbqRA6WkQTJuqnNOWSrqACrqXBJkVSWOVZJFQ_qqAmrGArvGEarqASrIjN81S2RDVL3HJShDYCFnfG_DL7RbpztDHdwnSbFo3L3dwzhDQNRKYO7bruwn22w68n3DeNtKY0QMxv3UqN3bfz7bwBRn2PF6KnRCevI1Nf8I7BRKzStbxzdnebFD3j3b4ahCR.Q1NPMBr6hDJfRcfbeCV736Zj3CvShCfLw1N7Q8gBForbtbTPZ1eNFbajMKdghC2jwPNzQBlBFvQNMDYu7b2a3n27wDsyhCN6FbGLFdeT31fNMC3zZbSvtDfvwc6uFbALFo3ahIJu31fLWbVzZ6WutDfC3n6uFo3LFD2GhIJ7wPfLMC9zZ6JatDfTM16uQCYOtK2bF4x736aNFKJb7bS7RP2NFD1nMopPtUReh8y_3nfTR6Qz4bpztoYCF16XQ6WLwURah8yvRPfTwvry7vJX3n2CMKtnQCSztUR6RMxnFKENw6ry7vmftow.toHdMPSCForbh8SbRnf636Qz4owbtowvwP6zMcS6RCLLQBf4hownRnfn_KV7w6JftohvQcSaRoALwIeyhor73cfTeCYbtomNwvH4MUALQUyah8N6RPfuwKqz_orutoJTQn6L8CALQb2PR4x0MCxOJcfCZ6V7QCfvtoMdw1SuwUVL8ISXhoSTFnfyZvq7ID2TIc6bQDaLIKzLh8AB8bTTtbYSe1eaFDSTQc66QCllrA3qU.NQJqArK1rL4AWlKnm7JADFUcpzAa3DJFLkqOlSrGVa";
+                    if ($_ts.lcd)
+                        $_ts.lcd();
+
+
+                第二次 返回自执行的脚本文件
+                    (function(_$j1,_$_T){if(!$_ts.cd) return;var _$jZ=0;function _$bF()
+                    function _$bp(_$ct,_$bZ,_$g9){function _$aw(){return _$kF.charCodeAt(_$$F++ );}function _$_Y(_
+                    function _$bQ(_$_z,_$$P,_$$D){function _$ad(_$bF,_$$4){var _$aX,_$e3;_$aX=_$bF[0],_$e3=_$bF[
+                    function _$aB(_$e3,_$$4,_$aX){var _$bF;var _$_F,_$$P,_$jN=_$e3,_$$D=_$_T[3];while
+
+
+                第三次 返回一段HTML片段，里面包含一段 $_ts 脚本代码，例如：
+                    <script type="text/javascript" r='m'>
+                        $_ts = window['$_ts'];
+                        if (!$_ts)
+                            $_ts = {};
+                        $_ts.nsd = 44867;
+                        $_ts.cd = "qtqdrpAlDA7qxGEbqagKxG3iEGWbrqVmxGWXEGAbq1WErrghqcG3cA7qrGqbqAgKcaqbrn3lkf3hqq3ctrGYHnWxrrGhqc3cxGWXmP3DkPEkcaqbrc3mkf3bEPWtrc7bqAVmxGAiEGVbqPVEcaqbqc3rkf3hqc3oxGAXmG7qtrGhcaqbrPG3msZOtaAYcaqbqc3rkf3brqgPrA3kkPElxGqOxRZrJslmrkETvnHyPs149UJyYgCxi.AhdyYcubR9jATmkoGLRhSobllb4AWlJq3lqRg7q5f8I1RmZ6rrsTYGHK6SwK7ZM0wBY7fHUkx9xkyFZURBF12LQK6uhCTaFKLLM5NBMn2.QCfz7CTCFK2MtcHAJkRVwYJ23_G_QmRt1sEyZ6pWs9T6xOBlMURNF1NjwHJBhCzaFbGzZURBF12LQK6uhCTaFKNRhMT1pCSV16maTvwUs6Y5AOomRkN639YmE_Y3MUrNFPfB_beBtKzuFDCuMURNF1NjwHJBhCzaFbfQ7nmGRbeEYmDBJVffRvmDsBRbVoS9tlrqBs23F6rjFc6SwbeNtKfSMIWBMUrNFPfB_beBtKzuFD6cIPe.QDNLUxVkCKmhJ6qT5mpzHby939B4RsxGH9NVw_zywOJpHsYPTYw9w9ppH6sop9RNwmxKi7aT1sq01UmVeVej3kyiHVuuW270AVy2FdVg19pNYoyM5kmWUmQaH0HnYCSBYOlSpiwMR17uWsWadOA6tCeTH6viFDf0AVY73zyoAP7uWsWadOA6tCeTH04UA9NeICNWwel_sOgu3bTMSbrfIkpOJv89VDeH30w0AH2Xp9wTHsRA_brVMumrQV6HVP0uWOlT3tG6hKeCHUy14oRRs0L51Khi8n0uWOlT3tG6hKeCrGArvOWkrklDlDv.w6JCHuVaWtGaJuquWua4juQarAWaWuFX3OAmrOquJRZxWOVeJsWS.kl_WaVcWkDbJAWYswhV6acI.EgH4KTaB8phwqVKTyIMdc4vPQZmvNaqrGqkqGAfgni6g4IPwkzrYoZbTQJUjv4n5rrJ0R_4J7KKsHTrRh8IcsQTJOQeiF94JOqmruAr2sE0WkqSWkD.Jk7mrA3lqRg6qaATrGVCvBG0In2vRKtu3by6tKw6MhJPwKaNRDYj7CmPQ129FUDu3KN.tKVL3ByfhCRCw1fP4oVBRbN.tDhBQnefRoELRIJBhCmjR1f2ZoQB3KN2Ic6_8C3N3D2ahI2B3P2OFbQz5KSztKJNQc6yMDTStKmG34J9FbWN3Ugz5Dz7tKTjwc66Q6WNMUxvhIRGMc27FD0zebT2tKSLwn6CQDaNM6VLFdyShCeT31f.4CR9tKeTFC5uFKxuRcNLFH0BMCNPtb2G4neXMDljFUD.hCyTRcNNJIgBMvVCtb2S5ceXMvWjFK44hCyjQnNNFHEBMvYTtb2nePeXwKrftD4eF1ejRvgLMBf9hCNNRcfXZC3BFvmGtoobh6JZRPN03iaBQCxLtvpSZPeuwU3jwoo.h6Jf3nN0Q8z4h6Y.31fSebqBwK2Btoo7Rne0MDqLQiz4h6w9tvR776mPFc20FUIeh6mG3PNCRiaBQUmOtvRG41eaFP2TRbCuQDYetUYu3hJawDWNwUxb76r_wP2nRUiuwCxdtUxzR4J6FbJOtvrX4UmbF6ljQov.h6wS3nNnQB7BwURCtvxn_ceTIKljQC4yR1enFbrPW4J0MvWNQK2G76pPQn2Swotu8CmLtUy0MhJ4M63NIbfnyne4wb9jIDuuh69NICe0hIyuFc2TFbTn_nejwKADrqDMUcwbVA3qU.zNYAVrK1q2yAWoKPm2FqDwJOqmruATqRgn";
+                        if ($_ts.lcd)
+                            $_ts.lcd();
+                    </script>
+                    <script type="text/javascript" charset="utf-8" src="/H9Ml1X1DHajj/BmTojS75ExXf.6771a74.js" r='m'></script>
+
+
+                而这个HTML片段中包含了一段 src 的外链地址，这个外链地址文件，会调用eval生成VM文件，在VM文件中执行代码，计算生成cookie
+                并且这个外链地址是不断变化的。
+
+
+        3.2.3 第二次访问 携带第一次请求返回的cookie值和JS计算生成的cookie值，请求正确的数据内容
+        3.2.4 通过Hook方法，定位cookie计算的位置
+                var code = function(){
+                    var org = document.cookie.__lookupSetter__('cookie');
+                    document.__defineSetter__("cookie",function(cookie){
+                        if(cookie.indexOf('S6J51OuUjLieP')>-1){
+                            debugger;
+                        }
+                        org = cookie;
+                    });
+                    document.__defineGetter__("cookie",function(){return org;});
+                    }
+                    var script = document.createElement('script');
+                    script.textContent = '(' + code + ')()';
+                    (document.head||document.documentElement).appendChild(script);
+                    script.parentNode.removeChild(script);
+
+               当Hook成功后，cookie值计算的位置是出现在VM文件中，而VM文件加载的方式是通过 eval 或者 setTimeout 生成的
+               所以，就要找到是哪里调用了这个eval或者setTimeout 生成了这个虚拟文件
+               观察调用栈，调用的方法不是在VM文件中位置，一般就是调用的位置，这个案例中是xQkkqDChcADA.6771a74.js文件
+               在这个文件中 通过eval.call()生成了VM文件，里面传递的参数就是JS代码字符串
+               而里面传递的参数_$bF = eval.call(_$$T, _$bZ);  _$bZ的值就是由第一次加载 ts 脚本生成的
+
+
+               所以，最终的逻辑是这样的：
+               1. 第一次请求接口 状态码 412 响应内容是 HTML片段，里面包含 ts 代码 和 外链脚本文件地址
+               2. 通过 ts 脚本生成 计算cookie的代码，通过外链文件 调用 eval 生成虚拟文件，并把 ts 生成的代码通过参数传递给 eval
+                  执行，计算出cookie值
+
+               3. 外链文件相当于解释器，TS文件相当于字节码，解释器把字节码翻译成代码，执行后计算出cookie值
+               4. 有的网站 这两种也会交换，但是处理方法都是一样的。
+
+
+4. 实操逻辑：通过补环境的方式生成cookie的值
+    step1：在HTML页面获取到 ts代码 和 外链JS文件的代码 放在 核心逻辑JS文件中
+    step2: 在核心逻辑JS文件中补充 环境代理 代码
+    step3: 补环境的过程中，不能仅仅根据报错内容，在浏览器控制台输出是什么就补充什么，而是要根据代码坏境进行补充
+           在代理中增加这行代码 'if (typeof target[property] == "undefined"){debugger}' + // 如果属性的类型是undefined 就下断点在暂停
+           并且与浏览器进行联调
+           联调启动方式 nodemon --inspect-brk xxx.js
+    step4: 找到报错位置的代码，返回到对比浏览器上下断点，看值是否一样，如果都是undefined，就不需要补，如果不同，则需要补充
+    step5: 调试过程中vm文件是变化，需要固定 HTML 文件，每次加载 ts 文件 和 外链文件 就不会变化了，通过在文件名右键替换内容实现
+    step6: 执行程序后，遇到不报错，也不退出的情况，是环境出了问题，重点看undefined的属性
+    step7: 重新执行程序后，最后一次执行方法的属性类型不是 undefined，但是程序仍然报错，可以通过联调，勾选
+           遇到未捕获的异常时暂停
+
+    step8: 当补环境到一定程度，程序不在报错，并且不断加载eval，则说明程序在循环调用eval，需要清空定时器
+    step9: 最后通过 document.cookie 输出JS计算的内容
+
+    step10: 使用Python请求数据是，要使用session请求，这样可以保持服务器返回的cookie
+            另外 ts 代码需要从网页获取，传入JS文件中，让解释器翻译
+            最后执行程序，如果没有返回内容，状态码是400 则可能是检测了文件名，瑞数通常会这样做，对应的策略是删除文件名
+            在挂在代理之前 删除文件名  delete __dirname;  delete __filename
+
+    step11: 如果返回结果是 412 说明补环境有问题。
+            优先排查自己补环境中用console.log()输出的内容
+            再次补充 undefined 的内容
+            如果都补充了以后还是没有结果，则通过联调，勾选错误断点
+
+
+
+
+固定网页的方法：
+    固定 index.html 页面  home
+    把ts代码更换成固定后的内容
+    外链JS文件也替换成固定之后的
+    如果进行联调 取消脚本断点

@@ -1,0 +1,18 @@
+
+
+
+
+
+1. 网址：https://ctbpsp.com/#/
+2. 接口地址：https://ctbpsp.com/cutominfoapi/recommand/type/5/pagesize/10/currentpage/1
+3. 请求参数：
+    province    空值
+    industry    空值
+    type__1017  阿里系算法，较难加密且变化的
+4. 返回值：加密
+
+5. 分析过程：
+    5.1 选择xhr断点，定位在发送请求的位置，发现并没有参数
+    5.2 这个网站的特点是在jQuery源文件中对参数进行了处理
+    5.3
+

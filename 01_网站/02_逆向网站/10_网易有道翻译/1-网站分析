@@ -1,0 +1,144 @@
+
+1. 网址：https://fanyi.youdao.com/?msclkid=96ca180d179514973c687fc45face258#/TextTranslate
+2. 请求接口：https://dict.youdao.com/webtranslate
+3. 逆向参数：
+    sign
+    mysticTime
+
+4. 搜索 webtranslate 定位：显示如下代码
+    4.1 源代码是箭头函数：
+        C = (e, t) => (0,
+            n.H)("https://dict.youdao.com/webtranslate", (0,
+            o.A)((0,
+            o.A)({}, e), k(t)), {
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded"
+                }
+            })
+    4.2 源代码中的 (0,o.A)((0,o.A)({}, e), k(t)) 是逗号表达式，所以0和逗号都可以删除
+        箭头函数只有一句话的时候可以省略 return，所以这里调整为正常函数后，需要补上 return
+        经过以上两步调整，代码变成了如下结构，axios.get/post(url, 参数, headersq请求头) 用来发送请求
+
+    4.3 调整后的代码：
+         function C(e,t) {
+               return n.H("https: dict.youdao.com/webtranslate", o.A(o.A({}, e), k(t)), {
+                  headers: {
+                      "Content-Type": "application/x-www-form-urlencoded"
+                  }
+              })
+          }
+
+         代码解析：
+         o.A(o.A({}, e), k(t))合并参数，把 e 和 k(t)运行的结果合并到一起作为参数
+         在当前作用于内，在控制台运行k(t)函数，发现里面包含 sign 和 mystictime
+         所以需要知道k()里面做了什么操作，进入k()函数
+            function k(e, t) { 参数e是固定的值
+                const a = (new Date).getTime(); 这里获取时间戳
+                return {
+                    sign: S(a, e),方法S计算sign的值，传入的参数是一个时间戳和固定的值
+                    client: d,
+                    product: u,
+                    appVersion: m,
+                    vendor: h,
+                    pointParam: p,
+                    mysticTime: a,
+                    keyfrom: g,
+                    mid: b,
+                    screen: f,
+                    model: v,
+                    network: A,
+                    abtest: y,
+                    yduuid: t || "abcdefg"
+                }
+            }
+
+         进入S方法，查看具体处理逻辑：
+            function S(e, t) {
+                return _(`client=${d}&mysticTime=${e}&product=${u}&key=${t}`)
+                做了字符串的拼接后，执行下划线方法，返回计算结果给S
+            }
+
+         进入下划线方法，看具体的处理逻辑：
+            function _(e) {
+                return i.createHash("md5").update(e.toString()).digest("hex")
+            }
+
+            下划线方式是md5计算，通过_("1")得出计算结果'c4ca4238a0b923820dcc509a6f75849b'，是一个标准算法
+            在JavaScript中crypto库提供了标准的md5算法，无需安装，直接引入该库即可，调整后的代码如下：
+
+            var crypto = require("crypto");
+            function _(e) {
+                return crypto.createHash("md5").update(e.toString()).digest("hex")
+            }
+
+
+         参数e是上一次请求获取的，但是它是固定的，所以当前可以写死。然后找到e的参数合并到k中。
+         至此，请求参数的计算逻辑就找完了。
+
+5. 响应结果解密逻辑：
+    5.1 return n.H("url", 参数, 请求头)是发送请求，进入H里面观察发送请求之后干了什么
+    5.2 H函数代码如下：是一个典型的promise
+        function u(e, t, a) {
+            return new Promise(( (o, i) => {
+                n.A.post(e, t, a).then((e => {
+                    o(e.data)
+                }
+                A.post 才是真正发请求的位置
+                函数o()是发送请求成功后，要执行的内容，就是返回数据做解密
+                o(e.data)  =>>>  resolve  =>>> 请求成功后，回来执行的内容
+
+                )).catch((e => {
+                    i(e)   =>>>  reject  =>>> 请求失败后，回来执行的内容
+                }
+                ))
+            }
+            ))
+        }
+
+    5.3 但这个o()函数划上去没有那个Functionlocation的位置
+        在控制台打印o()函数的时候显示native code，意思是系统函数，是内置的，不是程序员自定义的
+
+        而他是Promise.then，那么在发送请求后就会有回调函数send().then(这里就是成功回调的函数)
+        所以就看是哪里调用了这个U()函数，而这个U()函数后面的.then就是解密的逻辑
+
+        通过调用栈，找到调用U()函数的位置，
+        在调用栈里面会看到Promise.then上下都有（anonymous）这表明是异步执行的，当你点击的时候，前面的蓝色小箭头是不会跟随的
+        需要做的是，一直找到同步调用U的函数，意思就是调用U那个函数，在调用栈中已经看不到异步了，这时候在溯源，看那个调用函数后面
+        跟着.then
+        而找到同步的方法就是下断点，刷新页面，重新进入
+
+    最终，找到了这段代码
+    此时o是响应回来的密文
+    then((o => {
+        da.A.cancelLastGpt();
+        const a = da.A.decodeData(o, ha.A.state.text.decodeKey, ha.A.state.text.decodeIv)   a 经过这里的处理
+
+            这里就可以JSON.parse了，所以da.A.decodeData就是解密的函数， 接下来就要进入到da.A.decodeData里面去
+          , i = a ? JSON.parse(a) : {};
+        0 === i.code ? t.success && e(t.success)(i) : t.fail && e(t.fail)(i)
+    }
+    ))
+
+    5.4 解密逻辑：da.A.decodeData 内部代码 使用的是node.js中原生的crypto加密模块
+
+        O = (e, t, a) => {
+            if (!e)
+                return null;
+            const o = l.alloc(16, T(t))
+              , n = l.alloc(16, T(a))
+              , r = i.createDecipheriv("aes-128-cbc", o, n);
+            let s = r.update(e, "base64", "utf-8");
+            return s += r.final("utf-8"),
+            s
+        }
+
+        参数t 是 IV
+        参数a 是 key
+        方法i 是加密库crypto，里面包含了createDecipheriv算法
+        方法l 是加密库crypto，里面包含了buffer算法，是node.js里面的字节
+
+
+
+
+
+

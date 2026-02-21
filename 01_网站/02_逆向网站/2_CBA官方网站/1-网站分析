@@ -1,0 +1,51 @@
+
+
+
+网站分析：
+1. 球员信息数据接口：
+    包名：players
+    接口地址：https://data-server.cbaleague.com/api/teams/29136/seasons/2023/players
+
+2. 没有参数信息
+3. 响应数据加密：注意返回的加密内容是带有双引号
+4 逆向思路：
+    4.1 观察启动器 使用Promise.then
+    4.2 搜索 interceptors 查看是否使用拦截器
+    4.3 通过拦截器定位到代码位置：
+        gf.interceptors.response.use(function(e) {
+            return $x(e.config),
+            a5e(e.data)
+        }, function(e) {
+            return $x(e.config || {}),
+            IS.isCancel(e) ? (console.log("\u5DF2\u53D6\u6D88\u7684\u91CD\u590D\u8BF7\u6C42\uFF1A" + e),
+            Promise.reject({
+                isCancel: !0
+            })) : (console.log("response err ==", e.response),
+            e.response && (e.response.status == 401 ? sessionStorage.loginStatus = 0 : e.response.status == 500 && RA.error(e.response.data.message)),
+            Promise.reject(e))
+        });
+
+    4.4 function(e) {return $x(e.config),a5e(e.data)}
+        这个函数就是响应拦截器的第一个参数，是响应拦截成功后要执行的内容
+
+    4.5 执行了 a5e(e.data) 后，数据是明文，所以核心解密逻辑在 a5e这个方法中
+    4.6 进入 a5e 函数内部，抠出核心代码
+        function a5e(e) {
+            const t = "uVayqL4ONKjFbVzQ";
+            var r = Fv.enc.Utf8.parse(t)
+              , n = Fv.AES.decrypt(e, r, {
+                mode: Fv.mode.ECB,
+                padding: Fv.pad.Pkcs7
+            });
+            try {
+                return JSON.parse(Fv.enc.Utf8.stringify(n))
+            } catch {
+                return e
+            }
+        }
+    4.7 使用AES对称加密，使用crypto-js解密即可
+    4.8 对代码进行简单的调整，删除异常捕获
+
+5. 如果要获取整个CBA球员的数据信息，就要先获取球队的Id
+    球队Id获取接口：https://data-server.cbaleague.com/api/teams/teamList
+    解密后提取Id信息，替换掉球员信息接口中的数据即可。

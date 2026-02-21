@@ -1,0 +1,101 @@
+
+
+该网站是一个魔改的 AES 对称加密算法，在算法中会出现很多 this 关键字
+
+1. 网址：https://ccprec.com/projectSecPage/#/cqzr
+2. 数据：项目公告--机动车
+3. 数据接口：https://ccprec.com/honsanCloudAct
+4. 请求载荷：加密
+5. 响应数据：加密
+
+
+抠函数算法的方式：
+6. 定位方式：
+    6.1 xhr断点：定位到send()处，查看参数是否加密，通过跟栈找到加密位置
+    6.2 加密Hook：
+        var my_stringify = JSON.stringify;
+        JSON.stringify = function (params) {
+            //这里可以添加其他逻辑比如 debugger
+            debugger;
+            console.log("json_stringify params:",params);
+            return my_stringify(params);
+        };
+        定位代码：
+            var a = JSON.stringify(o)
+              , s = this.aes.encode(a)
+              , l = this.opt.headers;
+
+            参数 a 经过this.aes.encode()方法计算，等到密文赋值给 s
+
+        进入encode()方法，定位代码：
+            return e.prototype.encode = function(e) {
+                var t = "";
+                try {
+                    t = JSON.stringify(e)
+                } catch (n) {
+                    return console.error(n + "这不是一个正确的json对象"),
+                    ""
+                }
+                return this.encryptCode(t)
+            }
+
+        return this.encryptCode(t) 返回密文，所以this.encryptCode()是加密方法：
+
+            e.prototype.encryptCode = function(e) {
+                    for (var t = encodeURI(e), n = [], i = 0, r = "", o = this.random(16, 32), a = this.randomStr(o), s = this.stringChangeASCIINumberArrs(a), l = 0, c = 0, u = 0, h = 0; h < t.length; h++)
+                        i = t.charCodeAt(h),
+                        l == this.pubPassNum.length && (l = 0),
+                        i += this.pubPassNum[l],
+                        l++,
+                        c == s.length && (c = 0),
+                        i += s[c],
+                        c++,
+                        u += i,
+                        u > 65535 && (u -= 65535),
+                        r = i.toString(36),
+                        r = ("00" + r).substr(-2, 2),
+                        1 == r.length && (r = "0" + r),
+                        n.push(r);
+                    var d = "";
+                    return d = u.toString(36),
+                    d = ("0000" + r).substr(-4, 4),
+                    n.unshift(a),
+                    n.unshift(o.toString(36)),
+                    n.unshift(d),
+                    n.join("")
+                }
+
+
+    6.3 解密Hook：
+        var my_parse = JSON.parse;
+        JSON.parse = function (params) {
+            //这里可以添加其他逻辑比如 debugger
+            debugger;
+            console.log("json_parse params:",params);
+            return my_parse(params);
+        };
+
+       定位代码：
+            t = JSON.parse(this.decryptCode(e))
+            参数e是加密的响应内容，经过this.decryptCode()方法处理后，可以JSON.parse
+            所以，this.decryptCode()方法是解密算法，进入算法：
+
+
+    6.4 这个网站的难点在于加密的参数比较多，并且有随机值，而随机值在前端是可以固定的，后端无法校验随机值
+        并且抠出来的参数中如果出现null，不要加引号，在Python中对应的None
+
+全抠的方式：核心加密方法类全抠的好处在于，可以省略抠很多类中的方法
+7. 通过上面的分析已经知道了是 AES对称加密
+    7.1 定位的核心代码是 s = this.aes.encode(a)
+    7.2 而this.aes是一个魔改类，如果继续抠下去的话，里面会有很多this初始化的变量或者方法，逐个抠起来很费劲
+    7.3 如果直接把this.aes这个类全部抠出来，就一定涵盖了完整的加密、解密的逻辑
+    7.4 通过搜索 this.aes = 定位是在哪里创建的类，定位到 this.aes = new g; g这个类赋值给了this.aes
+    7.5 这样的话，把 g 全部抠出来
+    7.6 进入 g 这个类之后，会发现其实之前抠的内容都是这个类中的内容
+    7.7 全抠出来后，在调用的时候，也是需要创建一个aes对象的：aes = new g; 然后在调用g里面的方法 aes.encode()
+    7.8 封装后的代码：
+        var g = function(){...}
+        function get_data(){
+            aes = new g;
+            return aes.encode(参数)
+        }

@@ -1,0 +1,53 @@
+
+
+1. 网址：https://www.qcc.com/
+2. 目标数据：搜索公司信息，例如：小米
+3. 数据接口：https://www.qcc.com/api/search/searchMulti
+4. 需逆向请求头参数：
+    动态字符串，key 和 value 都需要计算
+    x-pid 值是固定的，是在加载html页面时生成的
+
+5. 加密位置定位：
+    5.1 通过观察网络请求，多个数据接口都进行了相似的加密
+    5.2 再观察启动器，使用了promise.then，可以猜测使用了拦截器
+    5.3 全局搜索 interceptors，在使用interceptors.requests.use()的位置下断点，重新出发接口请求
+    5.4 代码定位 return t.interceptors.request.use(f, p)，参数f 是拦截成功执行的方法，参数p是拦截失败执行的方法
+    5.5 进入方法 f，定位代码如下：
+        i.default = [function(e) {
+                var t, n;
+                return null !== (t = e.custom) && void 0 !== t && t.originConfig || (e.headers["X-Requested-With"] = "XMLHttpRequest",
+                null !== (n = e.custom) && void 0 !== n && n.functionName && (e.headers["x-function-name"] = encodeURIComponent(e.custom.functionName)),
+                window.pid && (e.headers["x-pid"] = window.pid),
+                e.withCredentials = !0,
+                (0,
+                a.default)(e)),
+                e
+            }
+        下断点，查看入参和返回值的变化。入参 e headers中没有加密参数，返回值 e 中包含加密参数，所以计算位置就在这段代码中
+
+    5.6 通过单步调试，寻找加密逻辑，定位代码如下：
+        通过单步调试，执行到(0,a.default)(e)这行代码时，参数 e 中出现动态加密参数，所以 a.default 方法是计算动态参数的位置，下断点进入方法
+
+    5.7  a.default方法如下：
+        i.default = function(e) {
+            var t = e.url.replace(e.baseURL, "")
+              , n = a.default.stringify(e.params || {});
+            n && (t += (-1 === t.indexOf("?") ? "?" : a.default.options.delimiter || "&") + n),
+            t = t.toLowerCase();
+            var i = (0,o.default)(t, e.data)
+              , u = (0,r.default)(t, e.data, (0,s.default)());
+            e.headers[i] = u
+        }
+
+        经过分析，动态加密参数是有key=i,value=u计算得出，i 通过方法o.default计算得出，u 通过r.default计算得出
+
+        接下来，抠代码
+
+    5.8 注意：当抠到计算value值的代码时：进入方法发现是Hmac加密算法
+        i.default = function(e, t) {
+                return (0,a.default)(e, t).toString()
+            }
+
+        在控制台运行(0,a.default)(e, t).toString()输出的结果是一个128位的字符串
+        通过在线加密工具进行验证为标准的加密算法
+        这种情况下，就不要继续抠了，后面的代码非常麻烦，是标准算法，自己手写即可

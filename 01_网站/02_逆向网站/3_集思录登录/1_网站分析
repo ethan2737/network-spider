@@ -1,0 +1,40 @@
+
+
+
+
+1. 网站地址：https://www.jisilu.cn/login/
+2. 登录接口：https://www.jisilu.cn/webapi/account/login_process/
+3. 登录流程：
+    输入用户名、密码，点击登录
+    触发验证码，验证码校验成功，发送登录请求
+
+3. 逆向内容：
+    3.1 请求参数加密
+        user_name
+        password
+
+    3.2 参数定位：搜索
+    3.3 定位代码：data['user_name'] = jslencode(data['user_name'], key);
+    3.4 通过结合浏览器观察：
+        data['user_name'] 是我输入的用户名明文；
+        key 是固定的参数 var key = '397151C04723421F';
+        jslencode(data['user_name'], key) 执行后，显示密文
+
+    3.5 结论：jslencode 是加密的函数
+    3.6 抠代码：
+        function jslencode(text, aes_key) {
+            var key = CryptoJS.enc.Utf8.parse(aes_key);
+            var iv = CryptoJS.enc.Utf8.parse("");
+            var srcs = CryptoJS.enc.Utf8.parse(text);
+            var encrypted = CryptoJS.AES.encrypt(srcs, key, {
+                iv: iv,
+                mode: CryptoJS.mode.ECB,
+                padding: CryptoJS.pad.Pkcs7
+            });
+            return encrypted.ciphertext.toString(CryptoJS.enc.Hex)
+        }
+
+    3.8 请求的过程
+        首先，输入用户名和密码后，需要点击登录，触发验证码接口
+        访问验证码接口，通过ddddocr识别验证码
+        在请求登录接口

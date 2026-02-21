@@ -1,0 +1,37 @@
+
+
+
+1. 网址：https://www.kaoshibao.com/online/paper/detail/?paperid=16882563
+2. 数据：考试题目
+3. 数据接口：https://www.kaoshibao.com/api/questions/lists
+   密钥接口：https://www.kaoshibao.com/api/system/setPassphrase
+4. 加密参数：
+    请求头 sign
+    请求头 timestamp
+    响应数据加密
+
+
+5. 通过Hook stringify定位 sign值计算位置：
+    h = $s()(o + c + r + n + o),
+    t.headers.TimeStamp = n,
+    t.headers.Sign = h
+
+    经过测试，$s()是标准的md5算法
+    function md5(text){
+        return CryptoJS.MD5(text).toString()
+    }
+
+
+    通过Hook parse定位解密位置
+    function c(e, t) {
+        var n = o.enc.Utf8.parse(t);
+        return o.TripleDES.decrypt({
+            ciphertext: o.enc.Base64.parse(e)
+        }, n, {
+            mode: o.mode.ECB,
+            padding: o.pad.Pkcs7
+        }).toString(o.enc.Utf8)
+    }
+
+    参数e是响应的数据，t是密钥，请求密钥接口获取
+    数据通过对称加密DES算法解密 使用算法库  crypto-js
